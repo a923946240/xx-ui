@@ -1,0 +1,121 @@
+package controller
+
+import (
+	"encoding/json"
+	"github.com/a923946240/xx-ui/v3/internal/audit"
+	"github.com/a923946240/xx-ui/v3/internal/database"
+	"github.com/a923946240/xx-ui/v3/internal/web/middleware"
+	"github.com/a923946240/xx-ui/v3/internal/web/session"
+	"github.com/gin-gonic/gin"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestAuditRejectsAPITokens(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, scope := range []string{"admin", "monitor", "node-sync", "node-admin"} {
+		e := gin.New()
+		g := e.Group("/audit")
+		g.Use(func(c *gin.Context) { c.Set("api_authed", true); c.Set("api_token_scope", scope) })
+		NewAuditController(g)
+		w := httptest.NewRecorder()
+		e.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/audit/status", nil))
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("scope %s: %d", scope, w.Code)
+		}
+	}
+}
+
+func TestAuditSessionCSRFAndExport(t *testing.T) {
+	e, a := newAPIAuthTestEngine(t)
+	g := e.Group("/panel/api/audit", a.checkAPIAuth, a.enforceTokenScope, middleware.CSRFMiddleware(getRemoteIp))
+	NewAuditController(g)
+	e.GET("/test-csrf", func(c *gin.Context) {
+		v, err := session.EnsureCSRFToken(c)
+		if err != nil {
+			c.Status(500)
+			return
+		}
+		c.String(200, v)
+	})
+	server := httptest.NewServer(e)
+	defer server.Close()
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+	r, err := client.Get(server.URL + "/panel/api/audit/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if r.StatusCode != 404 {
+		t.Fatalf("anonymous %d", r.StatusCode)
+	}
+	r, err = client.Get(server.URL + "/test-login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	body := `{"enabled":true,"eventDays":7,"maxEvents":200000,"usageDays":30}`
+	post := func(token string) *http.Response {
+		t.Helper()
+		req, _ := http.NewRequest("POST", server.URL+"/panel/api/audit/config", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-CSRF-Token", token)
+		r, e := client.Do(req)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return r
+	}
+	r = post("")
+	r.Body.Close()
+	if r.StatusCode != 403 {
+		t.Fatalf("missing CSRF accepted: %d", r.StatusCode)
+	}
+	r, err = client.Get(server.URL + "/test-csrf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(r.Body)
+	r.Body.Close()
+	r = post(string(raw))
+	r.Body.Close()
+	if r.StatusCode != 200 {
+		t.Fatalf("session config failed %d", r.StatusCode)
+	}
+	database.GetDB().Create(&audit.Event{Email: "=unsafe", TargetHost: "example.com", SourceIP: "192.0.2.1"})
+	r, err = client.Get(server.URL + "/panel/api/audit/events?limit=500000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if r.StatusCode != 400 {
+		t.Fatal("unbounded page accepted")
+	}
+	r, err = client.Get(server.URL + "/panel/api/audit/export")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = io.ReadAll(r.Body)
+	r.Body.Close()
+	if r.StatusCode != 200 || !strings.Contains(string(raw), "'=unsafe") {
+		t.Fatalf("unsafe or missing CSV: %d", r.StatusCode)
+	}
+	cfg, _ := audit.GetConfig(database.GetDB())
+	if !cfg.Enabled {
+		t.Fatal("config not saved")
+	}
+	r, err = client.Get(server.URL + "/panel/api/audit/status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	var view map[string]any
+	if json.NewDecoder(r.Body).Decode(&view) != nil || view["success"] != true {
+		t.Fatal("missing status")
+	}
+}

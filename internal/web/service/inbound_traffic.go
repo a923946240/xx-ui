@@ -25,12 +25,21 @@ import (
 const depletedClientsClause = "reset = 0 and reset_day = 0 and reset_weekday = 0 and ((total > 0 and up + down >= total) or (expiry_time > 0 and expiry_time <= ?))"
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (needRestart bool, clientsDisabled bool, err error) {
+	return s.addTrafficWithAudit(inboundTraffics, clientTraffics, false)
+}
+
+// AddXrayTraffic preserves normal accounting while explicitly scoping audit
+// usage to the Xray poll. Native tunnel and remote reports keep AddTraffic.
+func (s *InboundService) AddXrayTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
+	return s.addTrafficWithAudit(inboundTraffics, clientTraffics, true)
+}
+func (s *InboundService) addTrafficWithAudit(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic, recordAudit bool) (needRestart bool, clientsDisabled bool, err error) {
 	var disabledNodeIDs []int
 	var remotePlans []trafficInboundUpdatePlan
 	var renewed []string
 	err = submitTrafficWrite(func() error {
 		var inner error
-		needRestart, clientsDisabled, disabledNodeIDs, remotePlans, renewed, inner = s.addTrafficLocked(inboundTraffics, clientTraffics)
+		needRestart, clientsDisabled, disabledNodeIDs, remotePlans, renewed, inner = s.addTrafficLocked(inboundTraffics, clientTraffics, recordAudit)
 		return inner
 	})
 	if err != nil {
@@ -45,7 +54,7 @@ func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraff
 	return
 }
 
-func (s *InboundService) addTrafficLocked(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, []int, []trafficInboundUpdatePlan, []string, error) {
+func (s *InboundService) addTrafficLocked(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic, recordAudit ...bool) (bool, bool, []int, []trafficInboundUpdatePlan, []string, error) {
 	db := database.GetDB()
 	// Commit durable traffic before best-effort lifecycle maintenance so helper
 	// failures cannot discard usage already reported by Xray.
@@ -53,7 +62,7 @@ func (s *InboundService) addTrafficLocked(inboundTraffics []*xray.Traffic, clien
 		if err := s.addInboundTraffic(tx, inboundTraffics); err != nil {
 			return err
 		}
-		return s.addClientTraffic(tx, clientTraffics)
+		return s.addClientTraffic(tx, clientTraffics, recordAudit...)
 	}); err != nil {
 		return false, false, nil, nil, nil, err
 	}
@@ -128,7 +137,7 @@ func (s *InboundService) addInboundTraffic(tx *gorm.DB, traffics []*xray.Traffic
 	return nil
 }
 
-func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) (err error) {
+func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic, recordAudit ...bool) (err error) {
 	if len(traffics) == 0 {
 		return nil
 	}
@@ -214,6 +223,9 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 		}
 	}
 
+	if len(recordAudit) > 0 && recordAudit[0] {
+		recordClientAuditUsage(tx, dbClientTraffics, trafficByEmail, now)
+	}
 	return nil
 }
 

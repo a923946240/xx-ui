@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a923946240/xx-ui/v3/internal/audit"
 	"github.com/a923946240/xx-ui/v3/internal/config"
 	"github.com/a923946240/xx-ui/v3/internal/database/model"
 	"github.com/a923946240/xx-ui/v3/internal/util/crypto"
@@ -62,7 +63,7 @@ func Dialect() string {
 const sqliteBackupDirPrefix = ".x-ui-backup-"
 
 func allModels() []any {
-	return []any{
+	return append(audit.Models(), []any{
 		&model.User{},
 		&model.Inbound{},
 		&model.OutboundTraffics{},
@@ -88,7 +89,7 @@ func allModels() []any {
 		&model.ExternalOutbound{},
 		&model.SubBalancer{},
 		&model.TuicTrafficReceipt{},
-	}
+	}...)
 }
 
 func migrateClientTrafficLastSubFetchColumn() error {

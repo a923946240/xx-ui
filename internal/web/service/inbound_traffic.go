@@ -33,6 +33,7 @@ func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraff
 func (s *InboundService) AddXrayTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (bool, bool, error) {
 	return s.addTrafficWithAudit(inboundTraffics, clientTraffics, true)
 }
+
 func (s *InboundService) addTrafficWithAudit(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic, recordAudit bool) (needRestart bool, clientsDisabled bool, err error) {
 	var disabledNodeIDs []int
 	var remotePlans []trafficInboundUpdatePlan

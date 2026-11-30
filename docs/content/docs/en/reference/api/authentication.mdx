@@ -1,9 +1,9 @@
 ---
 title: Authentication
-description: Two authentication modes are supported. UI sessions use a cookie
-  set by the login endpoint. Programmatic clients (bots, scripts, remote panels)
-  authenticate with a Bearer token taken from Settings → Security → API Token.
-  Both work for every endpoint under /panel/api/*.
+description: UI sessions use a cookie set by the login endpoint. Programmatic
+  clients authenticate with a scoped Bearer token from Settings → Security → API
+  Token. Access depends on endpoint and scope; connection audit requires an
+  interactive administrator cookie session and rejects all API tokens.
 full: true
 _openapi:
   preload:

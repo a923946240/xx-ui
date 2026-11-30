@@ -1,0 +1,90 @@
+---
+title: Connection Audit
+description: Local Xray metadata only. Interactive administrator cookie sessions
+  are required; all API tokens are denied. Mutations require X-CSRF-Token.
+  Collection is off by default. Usage is per account, not per connection or
+  destination.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: Read collection configuration, coverage, cursor errors, backlog and local
+        position database status.
+      url: '#read-collection-configuration-coverage-cursor-errors-backlog-and-local-position-database-status'
+    - depth: 2
+      title: Filter and paginate observed access records. Returns items, total and
+        uniqueIPs.
+      url: '#filter-and-paginate-observed-access-records-returns-items-total-and-uniqueips'
+    - depth: 2
+      title: Paginate account summaries for the filtered access records, with related
+        account usage.
+      url: '#paginate-account-summaries-for-the-filtered-access-records-with-related-account-usage'
+    - depth: 2
+      title: Read hourly account usage. Only since, until and clientKey apply; omitted
+        dates select the previous 24 hours. Maximum range is 366 days.
+      url: '#read-hourly-account-usage-only-since-until-and-clientkey-apply-omitted-dates-select-the-previous-24-hours-maximum-range-is-366-days'
+    - depth: 2
+      title: Read a separate Xray online IP snapshot, supported flag and observation
+        time. This does not imply a logged connection remains open.
+      url: '#read-a-separate-xray-online-ip-snapshot-supported-flag-and-observation-time-this-does-not-imply-a-logged-connection-remains-open'
+    - depth: 2
+      title: Export up to 50,000 matching records as CSV. X-Audit-Truncated indicates
+        that more matches exist. Formula-like cells are escaped.
+      url: '#export-up-to-50000-matching-records-as-csv-x-audit-truncated-indicates-that-more-matches-exist-formula-like-cells-are-escaped'
+    - depth: 2
+      title: Save collection and retention settings. Lowering retention requires
+        confirm:true. Enabling collection starts at the current log end.
+      url: '#save-collection-and-retention-settings-lowering-retention-requires-confirmtrue-enabling-collection-starts-at-the-current-log-end'
+    - depth: 2
+      title: Run one bounded retention cleanup batch. Requires confirm:true; repeated
+        batches may be needed.
+      url: '#run-one-bounded-retention-cleanup-batch-requires-confirmtrue-repeated-batches-may-be-needed'
+    - depth: 2
+      title: Install an administrator-provided local MMDB, up to 128 MiB. A rejected
+        replacement preserves the active database.
+      url: '#install-an-administrator-provided-local-mmdb-up-to-128-mib-a-rejected-replacement-preserves-the-active-database'
+  structuredData:
+    headings:
+      - content: Read collection configuration, coverage, cursor errors, backlog and
+          local position database status.
+        id: read-collection-configuration-coverage-cursor-errors-backlog-and-local-position-database-status
+      - content: Filter and paginate observed access records. Returns items, total and
+          uniqueIPs.
+        id: filter-and-paginate-observed-access-records-returns-items-total-and-uniqueips
+      - content: Paginate account summaries for the filtered access records, with
+          related account usage.
+        id: paginate-account-summaries-for-the-filtered-access-records-with-related-account-usage
+      - content: Read hourly account usage. Only since, until and clientKey apply;
+          omitted dates select the previous 24 hours. Maximum range is 366 days.
+        id: read-hourly-account-usage-only-since-until-and-clientkey-apply-omitted-dates-select-the-previous-24-hours-maximum-range-is-366-days
+      - content: Read a separate Xray online IP snapshot, supported flag and observation
+          time. This does not imply a logged connection remains open.
+        id: read-a-separate-xray-online-ip-snapshot-supported-flag-and-observation-time-this-does-not-imply-a-logged-connection-remains-open
+      - content: Export up to 50,000 matching records as CSV. X-Audit-Truncated
+          indicates that more matches exist. Formula-like cells are escaped.
+        id: export-up-to-50000-matching-records-as-csv-x-audit-truncated-indicates-that-more-matches-exist-formula-like-cells-are-escaped
+      - content: Save collection and retention settings. Lowering retention requires
+          confirm:true. Enabling collection starts at the current log end.
+        id: save-collection-and-retention-settings-lowering-retention-requires-confirmtrue-enabling-collection-starts-at-the-current-log-end
+      - content: Run one bounded retention cleanup batch. Requires confirm:true;
+          repeated batches may be needed.
+        id: run-one-bounded-retention-cleanup-batch-requires-confirmtrue-repeated-batches-may-be-needed
+      - content: Install an administrator-provided local MMDB, up to 128 MiB. A rejected
+          replacement preserves the active database.
+        id: install-an-administrator-provided-local-mmdb-up-to-128-mib-a-rejected-replacement-preserves-the-active-database
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/audit/status","method":"get"},{"path":"/panel/api/audit/events","method":"get"},{"path":"/panel/api/audit/accounts","method":"get"},{"path":"/panel/api/audit/usage","method":"get"},{"path":"/panel/api/audit/online","method":"get"},{"path":"/panel/api/audit/export","method":"get"},{"path":"/panel/api/audit/config","method":"post"},{"path":"/panel/api/audit/prune","method":"post"},{"path":"/panel/api/audit/geo/{kind}","method":"post"}]} showTitle />
+    </>
+  );
+}

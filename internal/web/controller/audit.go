@@ -2,17 +2,19 @@ package controller
 
 import (
 	"fmt"
-	"github.com/a923946240/xx-ui/v3/internal/audit"
-	"github.com/a923946240/xx-ui/v3/internal/database"
-	"github.com/a923946240/xx-ui/v3/internal/database/model"
-	"github.com/a923946240/xx-ui/v3/internal/web/service"
-	"github.com/a923946240/xx-ui/v3/internal/web/session"
-	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
 	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/a923946240/xx-ui/v3/internal/audit"
+	"github.com/a923946240/xx-ui/v3/internal/database"
+	"github.com/a923946240/xx-ui/v3/internal/database/model"
+	"github.com/a923946240/xx-ui/v3/internal/web/service"
+	"github.com/a923946240/xx-ui/v3/internal/web/session"
 )
 
 // Audit intentionally accepts only interactive administrator sessions. Node,
@@ -29,6 +31,7 @@ func auditSessionOnly(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Next()
 }
+
 func NewAuditController(g *gin.RouterGroup) {
 	g.Use(auditSessionOnly)
 	g.GET("/status", func(c *gin.Context) { v, e := service.AuditStatus(); auditReply(c, v, e) })
@@ -95,7 +98,6 @@ func NewAuditController(g *gin.RouterGroup) {
 			result = append(result, gin.H{"email": u.Email, "clientKey": keys[u.Email], "ips": ips})
 		}
 		auditReply(c, gin.H{"users": result, "supported": supported, "observedAt": time.Now().UnixMilli()}, nil)
-
 	})
 	g.GET("/export", func(c *gin.Context) {
 		f, ok := auditFilter(c)
@@ -128,7 +130,6 @@ func NewAuditController(g *gin.RouterGroup) {
 		c.Header("X-Audit-Truncated", strconv.FormatBool(count > 50000))
 		c.Header("Content-Type", "text/csv; charset=utf-8")
 		http.ServeContent(c.Writer, c.Request, "connection-audit.csv", time.Time{}, file)
-
 	})
 	g.POST("/config", func(c *gin.Context) {
 		var body struct {
@@ -163,7 +164,7 @@ func NewAuditController(g *gin.RouterGroup) {
 			return
 		}
 		if c.Request.MultipartForm != nil {
-			defer c.Request.MultipartForm.RemoveAll()
+			defer func() { _ = c.Request.MultipartForm.RemoveAll() }()
 		}
 		f, _, e := c.Request.FormFile("file")
 		if e != nil {
@@ -181,6 +182,7 @@ func NewAuditController(g *gin.RouterGroup) {
 		auditReply(c, nil, e)
 	})
 }
+
 func auditReply(c *gin.Context, v any, e error) {
 	if e != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": e.Error()})
@@ -188,6 +190,7 @@ func auditReply(c *gin.Context, v any, e error) {
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "obj": v})
 }
+
 func auditFilter(c *gin.Context) (audit.Filter, bool) {
 	var f audit.Filter
 	if e := c.ShouldBindQuery(&f); e != nil {

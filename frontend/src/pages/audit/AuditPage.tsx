@@ -330,7 +330,13 @@ export default function AuditPage() {
       width: 100,
       render: (v: string) => (
         <Tag color={v === 'rejected' ? 'red' : undefined}>
-          {t(v==='accepted'?'audit.accepted':v==='rejected'?'audit.rejected':'audit.unknown')}
+          {t(
+            v === 'accepted'
+              ? 'audit.accepted'
+              : v === 'rejected'
+                ? 'audit.rejected'
+                : 'audit.unknown',
+          )}
         </Tag>
       ),
     },
@@ -390,7 +396,10 @@ export default function AuditPage() {
             style={{ width: 130 }}
             value={draft.outcome}
             onChange={(v) => setDraft((d) => ({ ...d, outcome: v }))}
-            options={['accepted', 'rejected'].map((v) => ({ value: v, label: t(v==='accepted'?'audit.accepted':'audit.rejected') }))}
+            options={['accepted', 'rejected'].map((v) => ({
+              value: v,
+              label: t(v === 'accepted' ? 'audit.accepted' : 'audit.rejected'),
+            }))}
           />
         </Form.Item>
         <Form.Item>

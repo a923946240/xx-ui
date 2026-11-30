@@ -3,12 +3,13 @@ package audit
 import (
 	"errors"
 	"fmt"
-	"github.com/oschwald/maxminddb-golang/v2"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/oschwald/maxminddb-golang/v2"
 )
 
 type Geo struct {
@@ -35,6 +36,7 @@ func NewGeo(dir string) *Geo {
 	}
 	return g
 }
+
 func validateGeo(kind string, b []byte) (*maxminddb.Reader, error) {
 	if len(b) > 128<<20 {
 		return nil, errors.New("position database exceeds 128 MiB")
@@ -44,12 +46,13 @@ func validateGeo(kind string, b []byte) (*maxminddb.Reader, error) {
 		return nil, e
 	}
 	typ := r.Metadata.DatabaseType
-	if kind == "city" && !(strings.Contains(typ, "City") || strings.Contains(typ, "Country")) || kind == "asn" && !strings.Contains(typ, "ASN") {
+	if kind == "city" && !strings.Contains(typ, "City") && !strings.Contains(typ, "Country") || kind == "asn" && !strings.Contains(typ, "ASN") {
 		r.Close()
 		return nil, errors.New("wrong position database type")
 	}
 	return r, nil
 }
+
 func (g *Geo) Install(kind string, b []byte) error {
 	if kind != "city" && kind != "asn" {
 		return errors.New("invalid position database kind")
@@ -58,7 +61,7 @@ func (g *Geo) Install(kind string, b []byte) error {
 	if e != nil {
 		return e
 	}
-	if e = os.MkdirAll(g.dir, 0700); e != nil {
+	if e = os.MkdirAll(g.dir, 0o700); e != nil {
 		r.Close()
 		return e
 	}
@@ -69,7 +72,7 @@ func (g *Geo) Install(kind string, b []byte) error {
 	}
 	name := f.Name()
 	defer os.Remove(name)
-	if e = f.Chmod(0600); e == nil {
+	if e = f.Chmod(0o600); e == nil {
 		_, e = f.Write(b)
 	}
 	if e == nil {
@@ -99,6 +102,7 @@ func (g *Geo) Install(kind string, b []byte) error {
 	}
 	return nil
 }
+
 func (g *Geo) Status() map[string]string {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
@@ -111,6 +115,7 @@ func (g *Geo) Status() map[string]string {
 	}
 	return s
 }
+
 func (g *Geo) Enrich(e *Event) {
 	ip, err := netip.ParseAddr(e.SourceIP)
 	if err != nil {
@@ -155,6 +160,7 @@ func (g *Geo) Enrich(e *Event) {
 		}
 	}
 }
+
 func geoName(m map[string]string) string {
 	if s := m["zh-CN"]; s != "" {
 		return bounded(s, 128)

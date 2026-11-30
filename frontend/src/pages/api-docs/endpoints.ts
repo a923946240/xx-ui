@@ -219,7 +219,150 @@ const hwidStatusErrorResponses = {
   '500': { description: 'Database lookup failed. Empty body.' },
 };
 
+const auditFilterParams: EndpointParam[] = [
+  {
+    name: 'since',
+    in: 'query',
+    type: 'integer',
+    optional: true,
+    desc: 'Inclusive Unix milliseconds.',
+  },
+  {
+    name: 'until',
+    in: 'query',
+    type: 'integer',
+    optional: true,
+    desc: 'Inclusive Unix milliseconds.',
+  },
+  ...['email', 'sourceIp', 'target', 'inbound', 'outbound', 'outcome', 'clientKey'].map(
+    (name): EndpointParam => ({
+      name,
+      in: 'query',
+      type: 'string',
+      optional: true,
+      desc: name === 'target' ? 'Case-insensitive target substring.' : 'Exact match.',
+    }),
+  ),
+  { name: 'page', in: 'query', type: 'integer', optional: true, defaultValue: 1 },
+  {
+    name: 'limit',
+    in: 'query',
+    type: 'integer',
+    optional: true,
+    defaultValue: 50,
+    desc: 'Access records are capped at 200 per page.',
+  },
+];
+
 export const sections: readonly Section[] = [
+  {
+    id: 'audit',
+    title: 'Connection Audit',
+    description:
+      'Local Xray metadata only. Interactive administrator cookie sessions are required; all API tokens are denied. Mutations require X-CSRF-Token. Collection is off by default. Usage is per account, not per connection or destination.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/audit/status',
+        summary:
+          'Read collection configuration, coverage, cursor errors, backlog and local position database status.',
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/audit/events',
+        summary: 'Filter and paginate observed access records. Returns items, total and uniqueIPs.',
+        params: auditFilterParams,
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/audit/accounts',
+        summary:
+          'Paginate account summaries for the filtered access records, with related account usage.',
+        params: auditFilterParams,
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/audit/usage',
+        summary:
+          'Read hourly account usage. Only since, until and clientKey apply; omitted dates select the previous 24 hours. Maximum range is 366 days.',
+        params: auditFilterParams.filter((p) => ['since', 'until', 'clientKey'].includes(p.name)),
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/audit/online',
+        summary:
+          'Read a separate Xray online IP snapshot, supported flag and observation time. This does not imply a logged connection remains open.',
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/audit/export',
+        summary:
+          'Export up to 50,000 matching records as CSV. X-Audit-Truncated indicates that more matches exist. Formula-like cells are escaped.',
+        params: auditFilterParams.filter((p) => !['page', 'limit'].includes(p.name)),
+        responses: {
+          '200': {
+            description: 'Connection metadata CSV.',
+            content: { 'text/csv': { schema: { type: 'string' } } },
+          },
+          '400': { description: 'Invalid filter or export failure.' },
+          '401': { description: 'No administrator session.' },
+          '403': { description: 'API tokens are denied.' },
+        },
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/audit/config',
+        summary:
+          'Save collection and retention settings. Lowering retention requires confirm:true. Enabling collection starts at the current log end.',
+        requestSchema: {
+          type: 'object',
+          required: ['enabled', 'eventDays', 'maxEvents', 'usageDays'],
+          properties: {
+            enabled: { type: 'boolean' },
+            eventDays: { type: 'integer', minimum: 1, maximum: 365 },
+            maxEvents: { type: 'integer', minimum: 1000, maximum: 2000000 },
+            usageDays: { type: 'integer', minimum: 1, maximum: 365 },
+            confirm: { type: 'boolean' },
+          },
+        },
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/audit/prune',
+        summary:
+          'Run one bounded retention cleanup batch. Requires confirm:true; repeated batches may be needed.',
+        requestSchema: {
+          type: 'object',
+          required: ['confirm'],
+          properties: { confirm: { type: 'boolean', enum: [true] } },
+        },
+        security: [{ cookieAuth: [] }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/audit/geo/:kind',
+        summary:
+          'Install an administrator-provided local MMDB, up to 128 MiB. A rejected replacement preserves the active database.',
+        params: [
+          { name: 'kind', in: 'path', type: 'string', enum: ['city', 'asn'] },
+          {
+            name: 'file',
+            in: 'body (multipart)',
+            type: 'file',
+            desc: 'City/Country or ASN MMDB matching kind.',
+          },
+        ],
+        security: [{ cookieAuth: [] }],
+      },
+    ],
+  },
   {
     id: 'external-outbounds',
     title: 'External Outbounds',
@@ -284,7 +427,7 @@ export const sections: readonly Section[] = [
     id: 'authentication',
     title: 'Authentication',
     description:
-      'Two authentication modes are supported. UI sessions use a cookie set by the login endpoint. Programmatic clients (bots, scripts, remote panels) authenticate with a Bearer token taken from Settings → Security → API Token. Both work for every endpoint under /panel/api/*.',
+      'UI sessions use a cookie set by the login endpoint. Programmatic clients authenticate with a scoped Bearer token from Settings → Security → API Token. Access depends on endpoint and scope; connection audit requires an interactive administrator cookie session and rejects all API tokens.',
     endpoints: [
       {
         method: 'POST',

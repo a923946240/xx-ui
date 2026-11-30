@@ -6,8 +6,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"github.com/a923946240/xx-ui/v3/internal/xray"
-	"golang.org/x/net/proxy"
 	"io"
 	"net"
 	"net/http"
@@ -19,6 +17,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/net/proxy"
+
+	"github.com/a923946240/xx-ui/v3/internal/xray"
 )
 
 func auditFreePort(t *testing.T) int {
@@ -30,6 +32,7 @@ func auditFreePort(t *testing.T) int {
 	defer l.Close()
 	return l.Addr().(*net.TCPAddr).Port
 }
+
 func TestAuditRealXrayTCPUDP(t *testing.T) {
 	bin := os.Getenv("XRAY_E2E_BINARY")
 	if bin == "" {
@@ -41,7 +44,7 @@ func TestAuditRealXrayTCPUDP(t *testing.T) {
 	d.Save(&cfg)
 	dir := t.TempDir()
 	log := filepath.Join(dir, "access.log")
-	os.WriteFile(log, nil, 0600)
+	os.WriteFile(log, nil, 0o600)
 	collector := NewCollector(d)
 	if e := collector.Poll(log); e != nil {
 		t.Fatal(e)
@@ -66,7 +69,7 @@ func TestAuditRealXrayTCPUDP(t *testing.T) {
 	}
 	b, _ := json.Marshal(config)
 	file := filepath.Join(dir, "config.json")
-	os.WriteFile(file, b, 0600)
+	os.WriteFile(file, b, 0o600)
 	var coreOutput bytes.Buffer
 	cmd := exec.Command(bin, "run", "-c", file)
 	cmd.Stdout = &coreOutput

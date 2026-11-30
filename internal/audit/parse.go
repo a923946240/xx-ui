@@ -76,6 +76,7 @@ func address(s string) (string, string) {
 	}
 	return s, ""
 }
+
 func bounded(s string, n int) string {
 	r := []rune(s)
 	if len(r) > n {
@@ -83,6 +84,7 @@ func bounded(s string, n int) string {
 	}
 	return s
 }
+
 func CSVCell(s string) string {
 	v := strings.TrimLeft(s, " \t\r\n")
 	if v != "" && strings.ContainsRune("=+-@", rune(v[0])) {
@@ -100,6 +102,7 @@ func eventCSVRow(e Event) []string {
 	}
 	return row
 }
+
 func ExportCSV(w io.Writer, events []Event) error {
 	c := csv.NewWriter(w)
 	if err := c.Write(csvHeader); err != nil {

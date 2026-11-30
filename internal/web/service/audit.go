@@ -2,18 +2,20 @@ package service
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"gorm.io/gorm"
+
 	"github.com/a923946240/xx-ui/v3/internal/audit"
 	"github.com/a923946240/xx-ui/v3/internal/config"
 	"github.com/a923946240/xx-ui/v3/internal/database"
 	"github.com/a923946240/xx-ui/v3/internal/database/model"
 	"github.com/a923946240/xx-ui/v3/internal/logger"
 	"github.com/a923946240/xx-ui/v3/internal/xray"
-	"gorm.io/gorm"
-	"os"
-	"path/filepath"
-	"sync"
-	"sync/atomic"
-	"time"
 )
 
 var auditState struct {
@@ -36,6 +38,7 @@ func AuditRuntime() (*audit.Collector, *audit.Geo) {
 	}
 	return auditState.collector, auditState.geo
 }
+
 func PollAudit() {
 	c, _ := AuditRuntime()
 	p, _ := xray.GetAccessLogPath()
@@ -46,6 +49,7 @@ func PollAudit() {
 		}
 	}
 }
+
 func AuditStatus() (map[string]any, error) {
 	db := database.GetDB()
 	cfg, err := audit.GetConfig(db)

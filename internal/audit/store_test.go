@@ -2,13 +2,14 @@ package audit
 
 import (
 	"fmt"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 func testDB(t *testing.T) *gorm.DB {
@@ -26,19 +27,20 @@ func testDB(t *testing.T) *gorm.DB {
 	t.Cleanup(func() { sq.Close() })
 	return d
 }
+
 func TestCollectResumeAndTruncate(t *testing.T) {
 	d := testDB(t)
 	c := DefaultConfig()
 	c.Enabled = true
 	d.Save(&c)
 	path := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(path, []byte("old ignored\n"), 0600)
+	os.WriteFile(path, []byte("old ignored\n"), 0o600)
 	a := NewCollector(d)
 	if e := a.Poll(path); e != nil {
 		t.Fatal(e)
 	}
 	appendLine := func(s string) {
-		f, _ := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0600)
+		f, _ := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0o600)
 		defer f.Close()
 		f.WriteString(s)
 	}
@@ -56,7 +58,7 @@ func TestCollectResumeAndTruncate(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("duplicates %d", n)
 	}
-	os.WriteFile(path, []byte(line), 0600)
+	os.WriteFile(path, []byte(line), 0o600)
 	if e := b.Poll(path); e != nil {
 		t.Fatal(e)
 	}
@@ -65,6 +67,7 @@ func TestCollectResumeAndTruncate(t *testing.T) {
 		t.Fatalf("truncate lost %d", n)
 	}
 }
+
 func TestUsageAndRetention(t *testing.T) {
 	d := testDB(t)
 	c := DefaultConfig()
@@ -108,24 +111,25 @@ func TestFilterLiteralWildcard(t *testing.T) {
 		t.Fatalf("%+v %v", r, e)
 	}
 }
+
 func TestCollectorRetriesAtomicBatchAndPartialLines(t *testing.T) {
 	d := testDB(t)
 	cfg := DefaultConfig()
 	cfg.Enabled = true
 	d.Save(&cfg)
 	path := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(path, nil, 0600)
+	os.WriteFile(path, nil, 0o600)
 	a := NewCollector(d)
 	a.Poll(path)
 	line := time.Now().Format("2006/01/02 15:04:05") + " from 192.0.2.1:44 accepted tcp:example.com:443 [in -> out] email: alice"
-	os.WriteFile(path, []byte(line), 0600)
+	os.WriteFile(path, []byte(line), 0o600)
 	a.Poll(path)
 	var n int64
 	d.Model(&Event{}).Count(&n)
 	if n != 0 {
 		t.Fatal("partial line was committed")
 	}
-	os.WriteFile(path, []byte(line+"\n"), 0600)
+	os.WriteFile(path, []byte(line+"\n"), 0o600)
 	d.Callback().Create().Before("gorm:create").Register("audit_test_failure", func(tx *gorm.DB) {
 		if tx.Statement.Table == "audit_events" {
 			tx.AddError(os.ErrPermission)
@@ -151,14 +155,14 @@ func TestCollectorRotationAcrossRestartWithIdenticalPrefix(t *testing.T) {
 	cfg.Enabled = true
 	d.Save(&cfg)
 	path := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(path, nil, 0600)
+	os.WriteFile(path, nil, 0o600)
 	a := NewCollector(d)
 	a.Poll(path)
 	line := time.Now().Format("2006/01/02 15:04:05") + " from 192.0.2.1:44 accepted tcp:example.com:443 [in -> out] email: alice\n"
-	os.WriteFile(path, []byte(line), 0600)
+	os.WriteFile(path, []byte(line), 0o600)
 	a.Poll(path)
 	os.Rename(path, path+".old")
-	os.WriteFile(path, []byte(line+line), 0600)
+	os.WriteFile(path, []byte(line+line), 0o600)
 	a = NewCollector(d)
 	if e := a.Poll(path); e != nil {
 		t.Fatal(e)
@@ -177,11 +181,11 @@ func TestCollectorBoundsRowsDuringCollection(t *testing.T) {
 	cfg.MaxEvents = 2
 	d.Save(&cfg)
 	p := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(p, nil, 0600)
+	os.WriteFile(p, nil, 0o600)
 	c := NewCollector(d)
 	c.Poll(p)
 	line := time.Now().Format("2006/01/02 15:04:05") + " from 192.0.2.1:44 accepted tcp:example.com:443 [in -> out] email: alice\n"
-	os.WriteFile(p, []byte(line+line+line+line), 0600)
+	os.WriteFile(p, []byte(line+line+line+line), 0o600)
 	c.Poll(p)
 	var n int64
 	d.Model(&Event{}).Count(&n)
@@ -218,11 +222,11 @@ func TestAuditBatchVolume(t *testing.T) {
 	cfg.Enabled = true
 	d.Save(&cfg)
 	p := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(p, nil, 0600)
+	os.WriteFile(p, nil, 0o600)
 	c := NewCollector(d)
 	c.Poll(p)
 	line := time.Now().Format("2006/01/02 15:04:05.000000") + " from 192.0.2.1:44 accepted tcp:example.com:443 [in -> out] email: volume\n"
-	os.WriteFile(p, []byte(strings.Repeat(line, 5000)), 0600)
+	os.WriteFile(p, []byte(strings.Repeat(line, 5000)), 0o600)
 	start := time.Now()
 	polls := 0
 	for {

@@ -2,17 +2,19 @@ package controller
 
 import (
 	"encoding/json"
-	"github.com/a923946240/xx-ui/v3/internal/audit"
-	"github.com/a923946240/xx-ui/v3/internal/database"
-	"github.com/a923946240/xx-ui/v3/internal/web/middleware"
-	"github.com/a923946240/xx-ui/v3/internal/web/session"
-	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/a923946240/xx-ui/v3/internal/audit"
+	"github.com/a923946240/xx-ui/v3/internal/database"
+	"github.com/a923946240/xx-ui/v3/internal/web/middleware"
+	"github.com/a923946240/xx-ui/v3/internal/web/session"
 )
 
 func TestAuditRejectsAPITokens(t *testing.T) {
@@ -51,7 +53,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Body.Close()
-	if r.StatusCode != 404 {
+	if r.StatusCode != http.StatusNotFound {
 		t.Fatalf("anonymous %d", r.StatusCode)
 	}
 	r, err = client.Get(server.URL + "/test-login")
@@ -62,7 +64,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 	body := `{"enabled":true,"eventDays":7,"maxEvents":200000,"usageDays":30}`
 	post := func(token string) *http.Response {
 		t.Helper()
-		req, _ := http.NewRequest("POST", server.URL+"/panel/api/audit/config", strings.NewReader(body))
+		req, _ := http.NewRequest(http.MethodPost, server.URL+"/panel/api/audit/config", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-CSRF-Token", token)
 		r, e := client.Do(req)
@@ -73,7 +75,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 	}
 	r = post("")
 	r.Body.Close()
-	if r.StatusCode != 403 {
+	if r.StatusCode != http.StatusForbidden {
 		t.Fatalf("missing CSRF accepted: %d", r.StatusCode)
 	}
 	r, err = client.Get(server.URL + "/test-csrf")
@@ -84,7 +86,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 	r.Body.Close()
 	r = post(string(raw))
 	r.Body.Close()
-	if r.StatusCode != 200 {
+	if r.StatusCode != http.StatusOK {
 		t.Fatalf("session config failed %d", r.StatusCode)
 	}
 	database.GetDB().Create(&audit.Event{Email: "=unsafe", TargetHost: "example.com", SourceIP: "192.0.2.1"})
@@ -93,7 +95,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Body.Close()
-	if r.StatusCode != 400 {
+	if r.StatusCode != http.StatusBadRequest {
 		t.Fatal("unbounded page accepted")
 	}
 	r, err = client.Get(server.URL + "/panel/api/audit/export")
@@ -102,7 +104,7 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 	}
 	raw, _ = io.ReadAll(r.Body)
 	r.Body.Close()
-	if r.StatusCode != 200 || !strings.Contains(string(raw), "'=unsafe") {
+	if r.StatusCode != http.StatusOK || !strings.Contains(string(raw), "'=unsafe") {
 		t.Fatalf("unsafe or missing CSV: %d", r.StatusCode)
 	}
 	cfg, _ := audit.GetConfig(database.GetDB())

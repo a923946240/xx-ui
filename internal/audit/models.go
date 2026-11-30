@@ -62,6 +62,7 @@ type Cursor struct {
 func (Cursor) TableName() string { return "audit_cursors" }
 func Models() []any              { return []any{&Event{}, &Usage{}, &Config{}, &Cursor{}} }
 func DefaultConfig() Config      { return Config{ID: 1, EventDays: 7, MaxEvents: 200000, UsageDays: 30} }
+
 func GetConfig(db *gorm.DB) (Config, error) {
 	c := DefaultConfig()
 	var stored Config

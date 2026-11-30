@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/a923946240/xx-ui/v3/internal/database/model"
-	"gorm.io/gorm"
 	"io"
 	"os"
 	"sync"
 	"time"
+
+	"gorm.io/gorm"
+
+	"github.com/a923946240/xx-ui/v3/internal/database/model"
 )
 
 // Collector processes a bounded batch directly from disk. The source log is
@@ -42,6 +44,7 @@ func anchor(f *os.File, offset int64) (string, error) {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:]), nil
 }
+
 func (a *Collector) Poll(path string) (err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -129,7 +132,7 @@ func (a *Collector) Poll(path string) (err error) {
 			} else {
 				long = true
 			}
-			if e == bufio.ErrBufferFull {
+			if errors.Is(e, bufio.ErrBufferFull) {
 				if consumed > 8<<20 {
 					return errors.New("oversized unterminated access record")
 				}

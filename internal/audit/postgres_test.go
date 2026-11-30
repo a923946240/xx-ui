@@ -2,13 +2,14 @@ package audit
 
 import (
 	"fmt"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 func TestAuditPostgres(t *testing.T) {
@@ -56,13 +57,13 @@ func TestAuditPostgres(t *testing.T) {
 		t.Fatalf("PG accounts %+v %v", accounts, e)
 	}
 	p := filepath.Join(t.TempDir(), "access.log")
-	os.WriteFile(p, nil, 0600)
+	os.WriteFile(p, nil, 0o600)
 	c := NewCollector(d)
 	if e = c.Poll(p); e != nil {
 		t.Fatal(e)
 	}
 	line := time.Now().Format("2006/01/02 15:04:05.000000") + " from 192.0.2.1:44 accepted tcp:a_b.example:443 [in -> out] email: alice\n"
-	os.WriteFile(p, []byte(strings.Repeat(line, 4)), 0600)
+	os.WriteFile(p, []byte(strings.Repeat(line, 4)), 0o600)
 	if e = c.Poll(p); e != nil {
 		t.Fatal(e)
 	}

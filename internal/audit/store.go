@@ -4,11 +4,12 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 	"io"
 	"strings"
 	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Filter struct {
@@ -36,6 +37,7 @@ func (f Filter) Validate() error {
 	}
 	return nil
 }
+
 func filtered(db *gorm.DB, f Filter) *gorm.DB {
 	q := db.Model(&Event{})
 	if f.Since > 0 {
@@ -95,6 +97,7 @@ func CSVExportCount(db *gorm.DB, f Filter) (int64, error) {
 	err := filtered(db, f).Count(&n).Error
 	return n, err
 }
+
 func StreamCSV(db *gorm.DB, f Filter, w io.Writer) error {
 	if err := f.Validate(); err != nil {
 		return err
@@ -154,6 +157,7 @@ func AddUsage(db *gorm.DB, key, email string, up, down, now int64) error {
 	u := Usage{ClientKey: key, Email: bounded(email, 320), Minute: now / 60000 * 60000, Up: up, Down: down}
 	return db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "client_key"}, {Name: "minute"}}, DoUpdates: clause.Assignments(map[string]any{"up": gorm.Expr("CASE WHEN audit_usages.up > 9223372036854775807 - ? THEN 9223372036854775807 ELSE audit_usages.up + ? END", up, up), "down": gorm.Expr("CASE WHEN audit_usages.down > 9223372036854775807 - ? THEN 9223372036854775807 ELSE audit_usages.down + ? END", down, down), "email": u.Email})}).Create(&u).Error
 }
+
 func SaveConfig(db *gorm.DB, c Config, confirm bool) error {
 	if c.EventDays < 1 || c.EventDays > 365 || c.UsageDays < 1 || c.UsageDays > 365 || c.MaxEvents < 1000 || c.MaxEvents > 2000000 {
 		return errors.New("audit retention is outside supported limits")
@@ -175,6 +179,7 @@ func SaveConfig(db *gorm.DB, c Config, confirm bool) error {
 		return tx.Save(&c).Error
 	})
 }
+
 func Prune(db *gorm.DB, c Config, now time.Time) error {
 	// One bounded batch per call. Additional work is visible until the next tick.
 	var ids []uint64

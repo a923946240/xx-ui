@@ -20,6 +20,7 @@ func TestParseAccess(t *testing.T) {
 		}
 	}
 }
+
 func TestParseUnknownAndBounds(t *testing.T) {
 	e, ok := ParseAccess("2026/11/30 13:04:05 from 192.0.2.1:44 accepted tcp:example.com:443 [a >> b]")
 	if !ok || e.Email != "" || e.Inbound != "a" || e.Outbound != "b" {

@@ -4,8 +4,9 @@ package audit
 
 import (
 	"fmt"
-	"golang.org/x/sys/windows"
 	"os"
+
+	"golang.org/x/sys/windows"
 )
 
 func fileIdentity(f *os.File) (string, error) {

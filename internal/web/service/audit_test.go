@@ -2,16 +2,18 @@ package service
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"gorm.io/gorm"
+
 	"github.com/a923946240/xx-ui/v3/internal/audit"
 	"github.com/a923946240/xx-ui/v3/internal/database"
 	"github.com/a923946240/xx-ui/v3/internal/database/dbtest"
 	"github.com/a923946240/xx-ui/v3/internal/database/model"
 	"github.com/a923946240/xx-ui/v3/internal/xray"
-	"gorm.io/gorm"
-	"os"
-	"path/filepath"
-	"testing"
-	"time"
 )
 
 func TestAuditUsageKeepsStableAccountAndAccounting(t *testing.T) {
@@ -67,11 +69,11 @@ func TestAuditCollectorUsesActualClientsAndRejectsOldReusedName(t *testing.T) {
 	owner := model.ClientRecord{Email: "alice", CreatedAt: now - 60000}
 	db.Create(&owner)
 	p := filepath.Join(dir, "access.log")
-	os.WriteFile(p, nil, 0600)
+	os.WriteFile(p, nil, 0o600)
 	c := audit.NewCollector(db)
 	c.Poll(p)
 	line := time.UnixMilli(now).Format("2006/01/02 15:04:05.000000") + " from 192.0.2.1:44 accepted tcp:example.com:443 [in -> out] email: alice\n"
-	os.WriteFile(p, []byte(line), 0600)
+	os.WriteFile(p, []byte(line), 0o600)
 	if e := c.Poll(p); e != nil {
 		t.Fatal(e)
 	}
@@ -83,7 +85,7 @@ func TestAuditCollectorUsesActualClientsAndRejectsOldReusedName(t *testing.T) {
 	db.Delete(&owner)
 	newOwner := model.ClientRecord{Email: "alice", CreatedAt: now + 60000}
 	db.Create(&newOwner)
-	f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0600)
+	f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o600)
 	f.WriteString(line)
 	f.Close()
 	c.Poll(p)
@@ -93,6 +95,7 @@ func TestAuditCollectorUsesActualClientsAndRejectsOldReusedName(t *testing.T) {
 		t.Fatal("old backlog assigned to new same-name account")
 	}
 }
+
 func TestNativeTrafficExcludedFromXrayAudit(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XUI_DB_FOLDER", dir)

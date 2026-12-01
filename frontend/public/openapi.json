@@ -5455,12 +5455,16 @@
   ],
   "tags": [
     {
+      "name": "Connection Audit",
+      "description": "Local Xray metadata only. Interactive administrator cookie sessions are required; all API tokens are denied. Mutations require X-CSRF-Token. Collection is off by default. Usage is per account, not per connection or destination."
+    },
+    {
       "name": "External Outbounds",
       "description": "Linux-local NaiveProxy, mieru and TrustTunnel final exits. Passwords are write-only. Only TCP CONNECT is supported by the managed gate."
     },
     {
       "name": "Authentication",
-      "description": "Two authentication modes are supported. UI sessions use a cookie set by the login endpoint. Programmatic clients (bots, scripts, remote panels) authenticate with a Bearer token taken from Settings → Security → API Token. Both work for every endpoint under /panel/api/*."
+      "description": "UI sessions use a cookie set by the login endpoint. Programmatic clients authenticate with a scoped Bearer token from Settings → Security → API Token. Access depends on endpoint and scope; connection audit requires an interactive administrator cookie session and rejects all API tokens."
     },
     {
       "name": "Inbounds",
@@ -5512,6 +5516,734 @@
     }
   ],
   "paths": {
+    "/panel/api/audit/status": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Read collection configuration, coverage, cursor errors, backlog and local position database status.",
+        "operationId": "get_panel_api_audit_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/events": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Filter and paginate observed access records. Returns items, total and uniqueIPs.",
+        "operationId": "get_panel_api_audit_events",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceIp",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive target substring.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientKey",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Access records are capped at 200 per page.",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/accounts": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Paginate account summaries for the filtered access records, with related account usage.",
+        "operationId": "get_panel_api_audit_accounts",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceIp",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive target substring.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientKey",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Access records are capped at 200 per page.",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/usage": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Read hourly account usage. Only since, until and clientKey apply; omitted dates select the previous 24 hours. Maximum range is 366 days.",
+        "operationId": "get_panel_api_audit_usage",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "clientKey",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/online": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Read a separate Xray online IP snapshot, supported flag and observation time. This does not imply a logged connection remains open.",
+        "operationId": "get_panel_api_audit_online",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/export": {
+      "get": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Export up to 50,000 matching records as CSV. X-Audit-Truncated indicates that more matches exist. Formula-like cells are escaped.",
+        "operationId": "get_panel_api_audit_export",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive Unix milliseconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceIp",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive target substring.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outbound",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientKey",
+            "in": "query",
+            "required": false,
+            "description": "Exact match.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection metadata CSV.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or export failure."
+          },
+          "401": {
+            "description": "No administrator session."
+          },
+          "403": {
+            "description": "API tokens are denied."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/config": {
+      "post": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Save collection and retention settings. Lowering retention requires confirm:true. Enabling collection starts at the current log end.",
+        "operationId": "post_panel_api_audit_config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled",
+                  "eventDays",
+                  "maxEvents",
+                  "usageDays"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "eventDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "maxEvents": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 2000000
+                  },
+                  "usageDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/prune": {
+      "post": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Run one bounded retention cleanup batch. Requires confirm:true; repeated batches may be needed.",
+        "operationId": "post_panel_api_audit_prune",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "confirm"
+                ],
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/panel/api/audit/geo/{kind}": {
+      "post": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Install an administrator-provided local MMDB, up to 128 MiB. A rejected replacement preserves the active database.",
+        "operationId": "post_panel_api_audit_geo_kind",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "city",
+                "asn"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "City/Country or ASN MMDB matching kind."
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/panel/api/external-outbounds/clients": {
       "get": {
         "tags": [

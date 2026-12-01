@@ -75,3 +75,7 @@ Replace `all` with `naive`, `mieru`, or `trusttunnel` to install one client. The
 ## Credits and license
 
 [License and source notices](NOTICE.md)
+
+## Connection audit
+
+Open **Traffic audit** to inspect local Xray access records, source IP attribution, account usage and online IPs. Collection is off by default and has bounded retention; IP positions use optional local MMDB files. [Enable collection and understand coverage](docs/connection-audit.md).

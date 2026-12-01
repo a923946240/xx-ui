@@ -16,6 +16,7 @@ import {
 
 const IndexPage = lazy(() => import('@/pages/index/IndexPage'));
 const InboundsPage = lazy(() => import('@/pages/inbounds/InboundsPage'));
+const AuditPage = lazy(() => import('@/pages/audit/AuditPage'));
 const ClientsPage = lazy(() => import('@/pages/clients/ClientsPage'));
 const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
@@ -36,6 +37,7 @@ export interface PanelRoute {
 export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/', titleKey: 'menu.dashboard', icon: DashboardOutlined, component: IndexPage },
   { path: '/inbounds', titleKey: 'menu.inbounds', icon: ImportOutlined, component: InboundsPage },
+  { path: '/audit', titleKey: 'menu.audit', icon: DashboardOutlined, component: AuditPage },
   { path: '/clients', titleKey: 'menu.clients', icon: TeamOutlined, component: ClientsPage },
   { path: '/groups', titleKey: 'menu.groups', icon: TagsOutlined, component: GroupsPage },
   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
@@ -57,7 +59,11 @@ export const PANEL_NAV_GROUPS = [
     titleKey: 'appearance.network',
     paths: ['/outbound', '/routing', '/hosts', '/nodes'],
   },
-  { key: 'operations', titleKey: 'appearance.system', paths: ['/settings', '/xray', '/api-docs'] },
+  {
+    key: 'operations',
+    titleKey: 'appearance.system',
+    paths: ['/audit', '/settings', '/xray', '/api-docs'],
+  },
 ];
 
 export const PANEL_TITLE_KEYS: Record<string, string> = Object.fromEntries(

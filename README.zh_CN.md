@@ -75,3 +75,7 @@ bash scripts/install-external-clients.sh "${XUI_BIN_FOLDER:-./bin}/external-prox
 ## 上游与许可证
 
 [许可证和来源声明](NOTICE.md)
+
+## 连接审计
+
+在侧栏打开**流量审计**，查看本机 Xray 访问记录、来源 IP 位置、账号用量及在线 IP。采集默认关闭，提供保留上限和自动清理，位置查询使用可选的本地 MMDB 数据库。[开启方法与数据边界](docs/connection-audit.md)。

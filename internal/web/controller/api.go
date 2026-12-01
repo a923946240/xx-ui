@@ -210,6 +210,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup) {
 	api.Use(middleware.CSRFMiddleware(getRemoteIp))
 
 	api.GET("/openapi.json", ServeOpenAPISpec)
+	NewAuditController(api.Group("/audit"))
 
 	// Inbounds API
 	inbounds := api.Group("/inbounds")

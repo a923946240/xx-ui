@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a923946240/xx-ui/v3/internal/audit"
 	"github.com/a923946240/xx-ui/v3/internal/database/model"
 	"github.com/a923946240/xx-ui/v3/internal/xray"
 
@@ -36,7 +37,7 @@ import (
 // DumpSQLite / RestoreSQLite are schema-introspective (they read sqlite_master)
 // so they do not need manual updates.
 func migrationModels() []any {
-	return []any{
+	return append(audit.Models(), []any{
 		&model.User{},
 		&model.Setting{},
 		&model.HistoryOfSeeders{},
@@ -62,7 +63,7 @@ func migrationModels() []any {
 		&model.ExternalOutbound{},
 		&model.SubBalancer{},
 		&model.TuicTrafficReceipt{},
-	}
+	}...)
 }
 
 // MigrateData copies every row from the configured SQLite file at srcPath into

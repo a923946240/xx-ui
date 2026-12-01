@@ -185,7 +185,14 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	// large backups and streams them to disk, so only its exact route suffix is
 	// exempt. Follow-up: make the limit a setting.
 	const maxRequestBodyBytes = 10 << 20 // 10 MiB
-	engine.Use(middleware.MaxBodyBytes(maxRequestBodyBytes, "/panel/api/server/importDB"))
+	// Bound GeoIP uploads before CSRF validation can parse a multipart body.
+	engine.Use(func(c *gin.Context) {
+		if c.Request.Body != nil && (strings.HasSuffix(c.Request.URL.Path, "/panel/api/audit/geo/city") || strings.HasSuffix(c.Request.URL.Path, "/panel/api/audit/geo/asn")) {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 129<<20)
+		}
+		c.Next()
+	})
+	engine.Use(middleware.MaxBodyBytes(maxRequestBodyBytes, "/panel/api/server/importDB", "/panel/api/audit/geo/city", "/panel/api/audit/geo/asn"))
 
 	webDomain, err := s.settingService.GetWebDomain()
 	if err != nil {
@@ -365,6 +372,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	go tuicJob.Run()
 
 	// check client ips from log file every 10 sec
+	_, _ = s.cron.AddJob("@every 2s", &job.AuditJob{})
 	_, _ = s.cron.AddJob(cadenceClientIPScan, job.NewCheckClientIpJob())
 
 	_, _ = s.cron.AddJob(cadenceNodeHeartbeat, job.NewNodeHeartbeatJob())

@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func testDB(t *testing.T) *gorm.DB {
+func testDB(t testing.TB) *gorm.DB {
 	t.Helper()
 	d, e := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "audit.db")), &gorm.Config{})
 	if e != nil {

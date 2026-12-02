@@ -39,6 +39,9 @@ export interface AuditStatus {
   backlogBytes: number;
   databaseBytes: number;
   logEnabled: boolean;
+  logMasked?: boolean;
+  logError?: string;
+  templateRevision?: string;
 }
 export interface UsagePoint {
   clientKey: string;

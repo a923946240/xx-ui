@@ -29,6 +29,11 @@ func TestAuditRejectsAPITokens(t *testing.T) {
 		if w.Code != http.StatusForbidden {
 			t.Fatalf("scope %s: %d", scope, w.Code)
 		}
+		w = httptest.NewRecorder()
+		e.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/audit/log", strings.NewReader(`{"confirm":true,"templateRevision":"fake"}`)))
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("token scope %s configured logs: %d", scope, w.Code)
+		}
 	}
 }
 
@@ -88,6 +93,26 @@ func TestAuditSessionCSRFAndExport(t *testing.T) {
 	r.Body.Close()
 	if r.StatusCode != http.StatusOK {
 		t.Fatalf("session config failed %d", r.StatusCode)
+	}
+	for _, c := range []struct {
+		token, body string
+		want        int
+	}{
+		{"", `{"confirm":true,"templateRevision":"stale"}`, http.StatusForbidden},
+		{string(raw), `{"confirm":false,"templateRevision":"stale"}`, http.StatusBadRequest},
+		{string(raw), `{"confirm":true,"templateRevision":"stale"}`, http.StatusBadRequest},
+	} {
+		req, _ := http.NewRequest(http.MethodPost, server.URL+"/panel/api/audit/log", strings.NewReader(c.body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-CSRF-Token", c.token)
+		response, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != c.want {
+			t.Fatalf("log setup status %d want %d", response.StatusCode, c.want)
+		}
 	}
 	database.GetDB().Create(&audit.Event{Email: "=unsafe", TargetHost: "example.com", SourceIP: "192.0.2.1"})
 	r, err = client.Get(server.URL + "/panel/api/audit/events?limit=500000")

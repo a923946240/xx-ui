@@ -41,10 +41,19 @@ func AuditRuntime() (*audit.Collector, *audit.Geo) {
 
 func PollAudit() {
 	c, _ := AuditRuntime()
-	p, _ := xray.GetAccessLogPath()
+	var path string
+	var sourceErr error
+	resolved := false
+	source := func() (string, error) {
+		if !resolved {
+			path, sourceErr = xray.GetAccessLogPath()
+			resolved = true
+		}
+		return path, sourceErr
+	}
 	deadline := time.Now().Add(time.Second)
 	for i := 0; i < 16; i++ {
-		if c.Poll(p) != nil || !c.Backlogged() || time.Now().After(deadline) {
+		if c.PollSource(source) != nil || !c.Backlogged() || time.Now().After(deadline) {
 			break
 		}
 	}
@@ -69,7 +78,15 @@ func AuditStatus() (map[string]any, error) {
 	if err = db.Model(&audit.Event{}).Where("time < ?", time.Now().AddDate(0, 0, -cfg.EventDays).UnixMilli()).Count(&expired).Error; err != nil {
 		return nil, err
 	}
-	p, _ := xray.GetAccessLogPath()
+	p, mask, logErr := xray.GetAccessLogSettings()
+	logError := ""
+	if logErr != nil {
+		logError = logErr.Error()
+	}
+	template, err := (&SettingService{}).GetXrayConfigTemplate()
+	if err != nil {
+		return nil, err
+	}
 	var backlog int64
 	if st, e := os.Stat(p); e == nil {
 		backlog = max(0, st.Size()-cur.Offset)
@@ -82,7 +99,7 @@ func AuditStatus() (map[string]any, error) {
 			}
 		}
 	}
-	return map[string]any{"config": cfg, "lastObserved": cur.LastObserved, "parseErrors": cur.ParseErrors, "gaps": cur.Gaps, "error": c.Error(), "usageWriteFailures": auditUsageFailure.Load(), "geo": g.Status(), "coverage": "local-xray", "events": count, "pendingDelete": max(expired, count-int64(cfg.MaxEvents)), "backlogBytes": backlog, "databaseBytes": size, "logEnabled": p != "" && p != "none"}, nil
+	return map[string]any{"config": cfg, "lastObserved": cur.LastObserved, "parseErrors": cur.ParseErrors, "gaps": cur.Gaps, "error": c.Error(), "usageWriteFailures": auditUsageFailure.Load(), "geo": g.Status(), "coverage": "local-xray", "events": count, "pendingDelete": max(expired, count-int64(cfg.MaxEvents)), "backlogBytes": backlog, "databaseBytes": size, "logEnabled": p != "" && p != "none", "logError": logError, "logMasked": mask != "", "templateRevision": XrayTemplateETag(template)}, nil
 }
 
 // The audit savepoint isolates best-effort metadata from durable accounting:

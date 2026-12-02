@@ -13,6 +13,7 @@ import (
 )
 
 type Geo struct {
+	once    sync.Once
 	mu      sync.RWMutex
 	dir     string
 	readers map[string]*maxminddb.Reader
@@ -20,9 +21,12 @@ type Geo struct {
 }
 
 func NewGeo(dir string) *Geo {
-	g := &Geo{dir: dir, readers: map[string]*maxminddb.Reader{}, errors: map[string]string{}}
+	return &Geo{dir: dir, readers: map[string]*maxminddb.Reader{}, errors: map[string]string{}}
+}
+
+func (g *Geo) load() {
 	for _, kind := range []string{"city", "asn"} {
-		b, e := os.ReadFile(filepath.Join(dir, kind+".mmdb"))
+		b, e := os.ReadFile(filepath.Join(g.dir, kind+".mmdb"))
 		if e == nil {
 			r, e := validateGeo(kind, b)
 			if e == nil {
@@ -34,7 +38,6 @@ func NewGeo(dir string) *Geo {
 			g.errors[kind] = e.Error()
 		}
 	}
-	return g
 }
 
 func validateGeo(kind string, b []byte) (*maxminddb.Reader, error) {
@@ -54,6 +57,7 @@ func validateGeo(kind string, b []byte) (*maxminddb.Reader, error) {
 }
 
 func (g *Geo) Install(kind string, b []byte) error {
+	g.once.Do(g.load)
 	if kind != "city" && kind != "asn" {
 		return errors.New("invalid position database kind")
 	}
@@ -104,6 +108,7 @@ func (g *Geo) Install(kind string, b []byte) error {
 }
 
 func (g *Geo) Status() map[string]string {
+	g.once.Do(g.load)
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 	s := map[string]string{}
@@ -126,6 +131,7 @@ func (g *Geo) Enrich(e *Event) {
 		e.Country = "private"
 		return
 	}
+	g.once.Do(g.load)
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 	if r := g.readers["city"]; r != nil {

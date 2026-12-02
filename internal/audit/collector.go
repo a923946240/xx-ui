@@ -45,7 +45,12 @@ func anchor(f *os.File, offset int64) (string, error) {
 	return hex.EncodeToString(h[:]), nil
 }
 
-func (a *Collector) Poll(path string) (err error) {
+func (a *Collector) Poll(path string) error {
+	return a.PollSource(func() (string, error) { return path, nil })
+}
+
+// PollSource does not inspect the runtime config when collection is disabled.
+func (a *Collector) PollSource(source func() (string, error)) (err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	defer func() {
@@ -68,6 +73,10 @@ func (a *Collector) Poll(path string) (err error) {
 	}
 	if !c.Enabled {
 		return nil
+	}
+	path, err := source()
+	if err != nil {
+		return err
 	}
 	if path == "" || path == "none" {
 		return errors.New("access logging is disabled; configure an unmasked access log in Xray settings")
@@ -113,6 +122,11 @@ func (a *Collector) Poll(path string) (err error) {
 	}
 	a.info = info
 	a.path = path
+	// Identity and anchor checks still run, including same-size replacement.
+	// An idle file needs no reader or 512-event batch allocation.
+	if !changed && info.Size() == cur.Offset {
+		return nil
+	}
 	if _, err = f.Seek(cur.Offset, io.SeekStart); err != nil {
 		return err
 	}

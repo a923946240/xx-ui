@@ -5,7 +5,7 @@ import { sections } from '../pages/api-docs/endpoints';
 
 it('documents all audit operations as cookie-session only in generated OpenAPI', () => {
   const audit = sections.find((s) => s.id === 'audit');
-  expect(audit?.endpoints).toHaveLength(9);
+  expect(audit?.endpoints).toHaveLength(10);
   const spec = buildSpec() as unknown as {
     paths: Record<
       string,

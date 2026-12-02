@@ -35,6 +35,22 @@ func auditSessionOnly(c *gin.Context) {
 func NewAuditController(g *gin.RouterGroup) {
 	g.Use(auditSessionOnly)
 	g.GET("/status", func(c *gin.Context) { v, e := service.AuditStatus(); auditReply(c, v, e) })
+	g.POST("/log", func(c *gin.Context) {
+		var body struct {
+			Confirm          bool   `json:"confirm"`
+			TemplateRevision string `json:"templateRevision"`
+		}
+		if c.ShouldBindJSON(&body) != nil || !body.Confirm || body.TemplateRevision == "" {
+			c.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		result, err := service.ConfigureAuditAccessLog(body.TemplateRevision)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": err.Error(), "obj": result})
+			return
+		}
+		auditReply(c, result, nil)
+	})
 	g.GET("/events", func(c *gin.Context) {
 		f, ok := auditFilter(c)
 		if !ok {

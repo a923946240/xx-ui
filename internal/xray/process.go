@@ -66,26 +66,53 @@ func GetIPLimitBannedPrevLogPath() string {
 	return config.GetLogFolder() + "/3xipl-banned.prev.log"
 }
 
-func getLogPath(key string) (string, error) {
+func getLogSettings() (map[string]any, error) {
 	config, err := os.ReadFile(GetConfigPath())
 	if err != nil {
 		logger.Warningf("Failed to read configuration file: %s", err)
-		return "", err
+		return nil, err
 	}
 
-	jsonConfig := map[string]any{}
+	// Skip allocation of the unrelated inbound/outbound/routing object graph.
+	var jsonConfig struct {
+		Log json.RawMessage `json:"log"`
+	}
 	err = json.Unmarshal(config, &jsonConfig)
 	if err != nil {
 		logger.Warningf("Failed to parse JSON configuration: %s", err)
-		return "", err
+		return nil, err
 	}
 
-	if jsonLog, ok := jsonConfig["log"].(map[string]any); ok {
-		if logPath, ok := jsonLog[key].(string); ok {
-			return logPath, nil
+	var fields struct {
+		Access any `json:"access"`
+		Error  any `json:"error"`
+		Mask   any `json:"maskAddress"`
+		Level  any `json:"loglevel"`
+	}
+	if len(jsonConfig.Log) > 0 {
+		if err := json.Unmarshal(jsonConfig.Log, &fields); err != nil {
+			return nil, fmt.Errorf("invalid Xray log configuration: %w", err)
 		}
 	}
-	return "", nil
+	if level, ok := fields.Level.(string); ok && strings.EqualFold(level, "none") {
+		fields.Access = "none"
+		fields.Error = "none"
+	}
+	return map[string]any{"access": fields.Access, "error": fields.Error, "maskAddress": fields.Mask}, nil
+}
+
+func getLogPath(key string) (string, error) {
+	log, err := getLogSettings()
+	value, _ := log[key].(string)
+	return value, err
+}
+
+// GetAccessLogSettings reports both file logging and address masking.
+func GetAccessLogSettings() (path, mask string, err error) {
+	log, err := getLogSettings()
+	path, _ = log["access"].(string)
+	mask, _ = log["maskAddress"].(string)
+	return path, mask, err
 }
 
 // GetAccessLogPath reads the Xray config and returns the access log file path.

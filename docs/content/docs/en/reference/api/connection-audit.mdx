@@ -14,6 +14,14 @@ _openapi:
         position database status.
       url: '#read-collection-configuration-coverage-cursor-errors-backlog-and-local-position-database-status'
     - depth: 2
+      title: Back up the Xray template and configure an unmasked access log after
+        explicit administrator confirmation. Preserves other template sections
+        and existing custom log paths. Applies by restarting an already running
+        Xray; a stopped Xray stays stopped. Returns path, backup and applied; an
+        apply failure reports the saved backup. Does not enable audit
+        collection.
+      url: '#back-up-the-xray-template-and-configure-an-unmasked-access-log-after-explicit-administrator-confirmation-preserves-other-template-sections-and-existing-custom-log-paths-applies-by-restarting-an-already-running-xray-a-stopped-xray-stays-stopped-returns-path-backup-and-applied-an-apply-failure-reports-the-saved-backup-does-not-enable-audit-collection'
+    - depth: 2
       title: Filter and paginate observed access records. Returns items, total and
         uniqueIPs.
       url: '#filter-and-paginate-observed-access-records-returns-items-total-and-uniqueips'
@@ -50,6 +58,13 @@ _openapi:
       - content: Read collection configuration, coverage, cursor errors, backlog and
           local position database status.
         id: read-collection-configuration-coverage-cursor-errors-backlog-and-local-position-database-status
+      - content: Back up the Xray template and configure an unmasked access log after
+          explicit administrator confirmation. Preserves other template sections
+          and existing custom log paths. Applies by restarting an already
+          running Xray; a stopped Xray stays stopped. Returns path, backup and
+          applied; an apply failure reports the saved backup. Does not enable
+          audit collection.
+        id: back-up-the-xray-template-and-configure-an-unmasked-access-log-after-explicit-administrator-confirmation-preserves-other-template-sections-and-existing-custom-log-paths-applies-by-restarting-an-already-running-xray-a-stopped-xray-stays-stopped-returns-path-backup-and-applied-an-apply-failure-reports-the-saved-backup-does-not-enable-audit-collection
       - content: Filter and paginate observed access records. Returns items, total and
           uniqueIPs.
         id: filter-and-paginate-observed-access-records-returns-items-total-and-uniqueips
@@ -84,7 +99,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/audit/status","method":"get"},{"path":"/panel/api/audit/events","method":"get"},{"path":"/panel/api/audit/accounts","method":"get"},{"path":"/panel/api/audit/usage","method":"get"},{"path":"/panel/api/audit/online","method":"get"},{"path":"/panel/api/audit/export","method":"get"},{"path":"/panel/api/audit/config","method":"post"},{"path":"/panel/api/audit/prune","method":"post"},{"path":"/panel/api/audit/geo/{kind}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/audit/status","method":"get"},{"path":"/panel/api/audit/log","method":"post"},{"path":"/panel/api/audit/events","method":"get"},{"path":"/panel/api/audit/accounts","method":"get"},{"path":"/panel/api/audit/usage","method":"get"},{"path":"/panel/api/audit/online","method":"get"},{"path":"/panel/api/audit/export","method":"get"},{"path":"/panel/api/audit/config","method":"post"},{"path":"/panel/api/audit/prune","method":"post"},{"path":"/panel/api/audit/geo/{kind}","method":"post"}]} showTitle />
     </>
   );
 }

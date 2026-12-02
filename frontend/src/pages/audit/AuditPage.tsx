@@ -77,6 +77,7 @@ export default function AuditPage() {
   const [loading, setLoading] = useState(false);
   const [auto, setAuto] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [repairing, setRepairing] = useState(false);
   const [detail, setDetail] = useState<AuditEvent | null>(null);
   const [account, setAccount] = useState('');
   const [tab, setTab] = useState('events');
@@ -248,6 +249,32 @@ export default function AuditPage() {
     } finally {
       setSaving(false);
     }
+  }
+  function configureLog() {
+    modal.confirm({
+      title: t('audit.configureLog'),
+      content: t('audit.configureLogHelp'),
+      okText: t('audit.configureLog'),
+      onOk: async () => {
+        setRepairing(true);
+        try {
+          const r = await HttpUtil.post<{ backup: string; applied: boolean }>(
+            path + '/log',
+            { confirm: true, templateRevision: status?.templateRevision },
+            { headers: { 'Content-Type': 'application/json' }, silent: true },
+          );
+          if (!r.success) throw new Error(r.msg || t('audit.saveFailed'));
+          if (r.obj?.applied === false)
+            toast.warning(t('audit.logSavedStopped', { path: r.obj.backup }));
+          else toast.success(t('audit.logConfigured', { path: r.obj?.backup || '—' }));
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : t('audit.saveFailed'));
+        } finally {
+          setRepairing(false);
+          await load();
+        }
+      },
+    });
   }
   async function upload(kind: string, file: File) {
     const body = new FormData();
@@ -748,15 +775,31 @@ export default function AuditPage() {
               title={status?.config.enabled ? t('audit.collecting') : t('audit.disabled')}
               description={t('audit.coverage')}
             />
-            {status && !status.logEnabled && (
+            {status && (!status.logEnabled || status.logMasked || status.logError) && (
               <Alert
-                type="warning"
+                type={status.logError ? 'error' : 'warning'}
                 showIcon
-                title={t('audit.logDisabled')}
-                description={t('audit.logHelp')}
+                title={t(
+                  status.logError
+                    ? 'audit.logConfigError'
+                    : !status.logEnabled
+                      ? 'audit.logDisabled'
+                      : 'audit.logMasked',
+                )}
+                description={status.logError || t('audit.logHelp')}
+                action={
+                  <Button
+                    onClick={configureLog}
+                    loading={repairing}
+                    disabled={!status.templateRevision}
+                  >
+                    {t('audit.configureLog')}
+                  </Button>
+                }
               />
             )}
-            {(status?.error || (status?.usageWriteFailures || 0) > 0) && (
+            {((status?.error && status.logEnabled && !status.logError) ||
+              (status?.usageWriteFailures || 0) > 0) && (
               <Alert
                 type="error"
                 showIcon

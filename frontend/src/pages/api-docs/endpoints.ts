@@ -269,6 +269,25 @@ export const sections: readonly Section[] = [
         security: [{ cookieAuth: [] }],
       },
       {
+        method: 'POST',
+        path: '/panel/api/audit/log',
+        summary:
+          'Back up the Xray template and configure an unmasked access log after explicit administrator confirmation. Preserves other template sections and existing custom log paths. Applies by restarting an already running Xray; a stopped Xray stays stopped. Returns path, backup and applied; an apply failure reports the saved backup. Does not enable audit collection.',
+        requestSchema: {
+          type: 'object',
+          required: ['confirm', 'templateRevision'],
+          properties: {
+            confirm: { type: 'boolean', enum: [true] },
+            templateRevision: {
+              type: 'string',
+              description:
+                'Current templateRevision from audit/status; stale revisions are rejected.',
+            },
+          },
+        },
+        security: [{ cookieAuth: [] }],
+      },
+      {
         method: 'GET',
         path: '/panel/api/audit/events',
         summary: 'Filter and paginate observed access records. Returns items, total and uniqueIPs.',

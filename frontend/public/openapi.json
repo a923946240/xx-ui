@@ -5551,6 +5551,67 @@
         ]
       }
     },
+    "/panel/api/audit/log": {
+      "post": {
+        "tags": [
+          "Connection Audit"
+        ],
+        "summary": "Back up the Xray template and configure an unmasked access log after explicit administrator confirmation. Preserves other template sections and existing custom log paths. Applies by restarting an already running Xray; a stopped Xray stays stopped. Returns path, backup and applied; an apply failure reports the saved backup. Does not enable audit collection.",
+        "operationId": "post_panel_api_audit_log",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "confirm",
+                  "templateRevision"
+                ],
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "templateRevision": {
+                    "type": "string",
+                    "description": "Current templateRevision from audit/status; stale revisions are rejected."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/panel/api/audit/events": {
       "get": {
         "tags": [

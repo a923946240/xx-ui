@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AuditPage from '@/pages/audit/AuditPage';
@@ -41,6 +41,30 @@ beforeEach(() => {
   vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', null));
 });
 describe('connection audit', () => {
+  it('requires confirmation before configuring an access log', async () => {
+    const implementation = vi.mocked(HttpUtil.get).getMockImplementation()!;
+    vi.mocked(HttpUtil.get).mockImplementation(async (...args) =>
+      args[0].endsWith('/status')
+        ? new Msg(true, '', { config, geo: {}, logEnabled: false, templateRevision: 'fresh' })
+        : implementation(...args),
+    );
+    renderWithProviders(
+      <MemoryRouter>
+        <AuditPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Configure access log' }));
+    expect(HttpUtil.post).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Configure access log' }));
+    await waitFor(() =>
+      expect(HttpUtil.post).toHaveBeenCalledWith(
+        '/panel/api/audit/log',
+        { confirm: true, templateRevision: 'fresh' },
+        expect.anything(),
+      ),
+    );
+  });
   it('shows observed metadata and does not invent per-connection usage', async () => {
     renderWithProviders(
       <MemoryRouter>
